@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Happy Birthday!</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.7.77/Tone.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@200;300;400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        /* --- General Styles --- */
+        :root {
+            /* --- Pink Minimalist Theme --- */
+            --bg-color: #FFFAFA;         /* พื้นหลังขาวอมชมพู */
+            --primary-text: #DB7093;     /* สีชมพูเข้มอมแดง */
+            --darker-text: #C71585;      /* สีชมพูบานเย็นเข้ม */
+            --primary-accent: #FFB7C5;   /* สีชมพูซากุระ */
+            --firework-color: #FF69B4;   /* สีพลุชมพูสดใส */
+            --cake-light: #FFF0F5;       /* สีเค้กชมพูอ่อน */
+            --cake-dark: #FFC0CB;        /* สีเค้กชมพู */
+        }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        html {
+            font-size: 16px;
+        }
+        body {
+            overflow: hidden;
+            background-color: var(--bg-color);
+            font-family: 'Kanit', sans-serif;
+        }
+
+        /* --- Page & Transition Styles --- */
+        .page-container {
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: fixed;
+            top: 0;
+            left: 0;
+            opacity: 1;
+            transition: opacity 1.5s ease-in-out, visibility 1.5s;
+            visibility: visible;
+            padding: 1rem;
+        }
+        .page-container.hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+        #fadeOverlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: white;
+            opacity: 0;
+            z-index: 9999;
+            pointer-events: none;
+            transition: opacity 1.5s ease-in-out;
+        }
+        #fadeOverlay.visible {
+            opacity: 1;
+        }
+        
+        /* --- Countdown Page --- */
+        #page-countdown {
+            background-color: var(--bg-color);
+            z-index: 50; /* ให้หน้า countdown อยู่บนสุดเสมอตอนเริ่ม */
+        }
+        
+        /* --- Birthday Page --- */
+        #page-birthday {
+            font-family: 'Mitr', sans-serif;
+            background-color: var(--bg-color);
+        }
+        #stars-container { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+        .star { position: absolute; background-color: var(--primary-accent); border-radius: 50%; animation: twinkle 2s infinite alternate; }
+        @keyframes twinkle {
+            0% { opacity: 0.4; transform: scale(0.8); }
+            100% { opacity: 1; transform: scale(1); box-shadow: 0 0 5px var(--primary-accent); }
+        }
+        #page-birthday .container { 
+            text-align: center; position: relative; z-index: 10; opacity: 0; 
+            width: 100%; max-width: 900px;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            animation: fadeInUp 2s ease-out 0.5s forwards;
+        }
+        @keyframes fadeInUp {
+            0% { opacity: 0; transform: translateY(40px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+        .happy-text, .birthday-text { font-weight: 300; color: var(--primary-text); letter-spacing: 0.2em; margin-bottom: 0.5rem; min-height: 1.2em; }
+        .happy-text { font-size: clamp(1.8rem, 7vw, 3.5rem); }
+        .birthday-text { font-size: clamp(1.5rem, 5.5vw, 2.8rem); }
+        .text-glow { animation: textGlow 1.5s ease-in-out infinite alternate; }
+        @keyframes textGlow { from { text-shadow: 0 0 5px rgba(219, 112, 147, 0.3); } to { text-shadow: 0 0 15px rgba(219, 112, 147, 0.5); } }
+        
+        .cake-container { position: relative; margin: 0 auto; opacity: 0; height: 180px; width: 100%; max-width: 240px; overflow: hidden; animation: scaleIn 1s ease-out 2s forwards; }
+        @keyframes scaleIn { 0% { opacity: 0; transform: scale(0.8); } 100% { opacity: 1; transform: scale(1); } }
+        .cake { width: 100%; position: absolute; bottom: 20px; }
+        .bottom-layer, .top-layer, .middle-layer { height: 48px; width: 144px; position: relative; margin: auto; background-repeat: repeat; background-size: 100% 100%, 36px 60px; background-position: 18px 0; background-image: linear-gradient( transparent 30px, var(--cake-light) 30px, var(--cake-light) 36px, transparent 36px ), radial-gradient(circle at 18px 3px, var(--cake-dark) 18px, var(--cake-light) 19px); }
+        .middle-layer { transform: scale(0.85); top: 43px; animation: rise-1 2s forwards; }
+        @keyframes rise-1 { 100% { top: 5px; } }
+        .top-layer { transform: scale(0.7); top: 86px; animation: rise-2 2s 2s forwards; }
+        @keyframes rise-2 { 100% { top: 16px; } }
+        .candle { background: repeating-linear-gradient( 45deg, var(--cake-dark) 0, var(--cake-dark) 4px, var(--cake-light) 4px, var(--cake-light) 8px ); height: 27px; width: 9px; position: absolute; margin: auto; left: 0; right: 0; bottom: 0; animation: rise-3 1s 4s forwards; }
+        @keyframes rise-3 { 100% { bottom: 121px; } }
+        .candle:after { content: ""; position: absolute; height: 10px; width: 10px; background-color: #ffee54; border-radius: 0 50% 50% 50%; transform: scale(0) rotate(45deg); bottom: 30px; left: -0.5px; animation: flame 1.5s 5s forwards; transition: all 1.2s ease-out; }
+        @keyframes flame { 100% { transform: scale(1) rotate(45deg); } }
+        .candle.blown-out:after { transform: scale(0) rotate(45deg) !important; opacity: 0; }
+        .candle:before { content: ""; position: absolute; width: 6px; height: 11px; background: var(--primary-accent); border-radius: 50%; opacity: 0; filter: blur(3px); bottom: 34px; left: 50%; transform: translateX(-50%); }
+        .candle.blown-out:before { animation: smokePuff 2.5s ease-out forwards; }
+        @keyframes smokePuff { 0% { opacity: 0.6; transform: translateX(-50%) translateY(0) scale(0.5); } 100% { opacity: 0; transform: translateX(-50%) translateY(-30px) scale(1.5); } }
+        
+        .action-button { font-size: clamp(1rem, 2.5vw, 1.2rem); font-weight: 500; color: white; margin-top: 1rem; position: relative; display: inline-block; background: var(--primary-text); border: 3px solid var(--primary-text); border-radius: 50px; padding: 10px 20px; cursor: pointer; box-shadow: 0 8px 25px rgba(219, 112, 147, 0.3); opacity: 0; pointer-events: none; transform: translateY(20px); transition: all 0.8s ease; }
+        .action-button.visible { opacity: 1; pointer-events: auto; transform: translateY(0); }
+        .action-button:hover { transform: translateY(-5px); box-shadow: 0 12px 35px rgba(219, 112, 147, 0.5); background: var(--darker-text); border-color: var(--darker-text); }
+        .action-button:active { transform: translateY(-2px); }
+        
+        .wishes, .thai-message { color: var(--primary-text); }
+        .wishes { font-size: clamp(0.9rem, 3vw, 1.3rem); font-weight: 300; letter-spacing: 0.1em; opacity: 0; margin-bottom: 0.5rem; animation: fadeIn 1s ease-out 2.5s forwards; }
+        
+        .thai-message { 
+            font-size: clamp(0.9rem, 3.5vw, 1.3rem); 
+            font-weight: 400; 
+            letter-spacing: 0.05em; 
+            line-height: 1.6;
+            opacity: 0; 
+            min-height: 2.5em; 
+            max-width: 80%;
+            white-space: pre-line;
+            animation: fadeIn 1s ease-out 3s forwards; 
+        }
+        
+        @keyframes fadeIn { 0% { opacity: 0; } 100% { opacity: 1; } }
+        
+        /* --- Countdown Text Color --- */
+        #page-countdown h1 {
+            color: var(--primary-text);
+        }
+
+        /* --- Responsive Adjustments --- */
+        @media (min-width: 768px) and (orientation: landscape), (min-width: 1024px) {
+            #page-birthday .container {
+                transform: scale(0.85); 
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="fadeOverlay"></div>
+
+    <div id="page-countdown" class="page-container">
+         <div class="text-center">
+            <h1 id="countdownText" class="text-4xl sm:text-5xl md:text-7xl font-bold hidden"></h1>
+            <button id="startCountdownButton" class="text-white font-bold py-3 px-8 sm:py-4 sm:px-10 rounded-full text-lg sm:text-xl md:text-2xl active:scale-95 transition-all duration-200 shadow-lg" style="background-color: var(--primary-text);" onmouseover="this.style.backgroundColor='var(--darker-text)'" onmouseout="this.style.backgroundColor='var(--primary-text)'">เริ่มเลยยย</button>
+        </div>
+    </div>
+
+    <div id="page-birthday" class="page-container hidden" style="display: none;">
+        <canvas id="fireworks-canvas" style="position:absolute; top:0; left:0; z-index: 5; pointer-events: none;"></canvas>
+        <div id="stars-container"></div>
+        <div class="container">
+            <div class="birthday-wrapper">
+                <div class="happy-text"></div>
+                <div class="birthday-text"></div>
+            </div>
+            <div class="cake-container">
+                <div class="cake">
+                  <div class="candle"></div>
+                  <div class="top-layer"></div>
+                  <div class="middle-layer"></div>
+                  <div class="bottom-layer"></div>
+                </div>
+            </div>
+            <div class="wishes"></div>
+            <div class="thai-message"></div>
+            <div class="action-button" id="actionButton"></div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            
+            // =================================================================
+            // --- CONFIGURATION ---
+            // =================================================================
+            const CONFIG = {
+                countdownDuration: 3, // seconds
+                fadeOutDuration: 3000, // milliseconds
+                messages: {
+                    happy: "HAPPY",
+                    birthday: "BIRTHDAY",
+                    wish: "20th Birthday Wishes to Pattarawadee Sangsri",
+                    thai: "มีความสุขมากๆนะครับ ขอให้เป็นปีที่20 ที่ดีนะ\nขอให้มีแต่คนดีๆ สังคมดีๆในชีวิตนะเว้ยย\n ดีใจมากๆที่ได้รู้จักกัน ผมจะไม่ลืมน้ำผึ้งเลย\n ขอให้มีความสุขในทุกๆเรื่องนะ งานน้อยๆด้วย\n อย่าเครียดบ่อยๆนะจ๊ะ\n อย่าตากฝนด้วยช่วงนี้ฝนตกเยอะเดียวไม่สบาย\nอาจไม่ค่อยสวยเท่าไหร่ แต่ตั้งใจทำให้เลยนะครับ",
+                    blowCandle: "เป่าเทียน",
+                    done: "เย้!" 
+                },
+                fireworkColor: getComputedStyle(document.documentElement).getPropertyValue('--firework-color').trim(),
+                starCount: 30
+            };
+
+            // =================================================================
+            // --- PAGE & ELEMENT REFERENCES ---
+            // =================================================================
+            const pages = {
+                countdown: document.getElementById('page-countdown'),
+                birthday: document.getElementById('page-birthday')
+            };
+            const fadeOverlay = document.getElementById('fadeOverlay');
+            const actionButton = document.getElementById('actionButton');
+            const countdownTextElement = document.getElementById('countdownText');
+            const startCountdownButton = document.getElementById('startCountdownButton');
+            const fireworksCanvas = document.getElementById('fireworks-canvas');
+            const ctx = fireworksCanvas.getContext('2d');
+
+            // =================================================================
+            // --- STATE MANAGEMENT ---
+            // =================================================================
+            let interactionState = 'blow_candle'; 
+            let countdownTimer = CONFIG.countdownDuration;
+            let rockets = [];
+            let particles = [];
+            let confetti = [];
+            let explosionHasStarted = false;
+            let animationRunning = false;
+            let isAudioReady = false;
+
+            // =================================================================
+            // --- TONE.JS AUDIO SETUP ---
+            // =================================================================
+            const reverb = new Tone.Reverb({ decay: 4, preDelay: 0.01, wet: 0.3 }).toDestination();
+            const synth = new Tone.PolySynth(Tone.FMSynth, {
+                harmonicity: 3.01, modulationIndex: 10,
+                envelope: { attack: 0.01, decay: 0.1, sustain: 0.2, release: 1.5 },
+                modulationEnvelope: { attack: 0.01, decay: 0.5, sustain: 0.1, release: 1.5 }
+            }).connect(reverb);
+            synth.volume.value = -6; 
+
+            const melodyNotes = [
+                { time: '0:0', note: 'D4', duration: '8n' }, { time: '0:0.5', note: 'D4', duration: '8n' },
+                { time: '0:1', note: 'E4', duration: '4n' }, { time: '0:2', note: 'D4', duration: '4n' },
+                { time: '1:0', note: 'G4', duration: '4n' }, { time: '1:1', note: 'F#4', duration: '2n' },
+                { time: '2:0', note: 'D4', duration: '8n' }, { time: '2:0.5', note: 'D4', duration: '8n' },
+                { time: '2:1', note: 'E4', duration: '4n' }, { time: '2:2', note: 'D4', duration: '4n' },
+                { time: '3:0', note: 'A4', duration: '4n' }, { time: '3:1', note: 'G4', duration: '2n' },
+                { time: '4:0', note: 'D4', duration: '8n' }, { time: '4:0.5', note: 'D4', duration: '8n' },
+                { time: '4:1', note: 'D5', duration: '4n' }, { time: '4:2', note: 'B4', duration: '4n' },
+                { time: '5:0', note: 'G4', duration: '4n' }, { time: '5:1', note: 'F#4', duration: '4n' },
+                { time: '5:2', note: 'E4', duration: '2n' },
+                { time: '6:1', note: 'C5', duration: '8n' }, { time: '6:1.5', note: 'C5', duration: '8n' },
+                { time: '6:2', note: 'B4', duration: '4n' }, { time: '7:0', note: 'G4', duration: '4n' },
+                { time: '7:1', note: 'A4', duration: '4n' }, { time: '7:2', note: 'G4', duration: '2n' },
+            ];
+
+            const melodyPart = new Tone.Part((time, value) => {
+                synth.triggerAttackRelease(value.note, value.duration, time);
+            }, melodyNotes).start(0);
+            melodyPart.loop = true; melodyPart.loopEnd = '8m';
+            Tone.Transport.bpm.value = 100;
+
+            async function startBackgroundMusic() {
+                try {
+                    if (!isAudioReady) { Tone.start().then(() => { isAudioReady = true; }); }
+                    Tone.Destination.volume.value = -6; 
+                    if (Tone.Transport.state !== 'started') { Tone.Transport.start(); }
+                } catch (error) { console.log('Audio setup failed:', error); }
+            }
+            
+            // =================================================================
+            // --- EVENT LISTENERS ---
+            // =================================================================
+            
+            actionButton.addEventListener('click', function() {
+                if (interactionState === 'blow_candle') { handleBlowCandle(); }
+            });
+
+            startCountdownButton.addEventListener('click', () => {
+                if (!isAudioReady) { Tone.start().then(() => { isAudioReady = true; }); }
+                startCountdownButton.classList.add('hidden');
+                countdownTextElement.classList.remove('hidden');
+                updateCountdown();
+            });
+
+            window.addEventListener('resize', debounceResize);
+
+            // =================================================================
+            // --- CORE FUNCTIONS ---
+            // =================================================================
+
+            function transitionTo(targetPageId) {
+                fadeOverlay.classList.add('visible');
+                setTimeout(() => {
+                    // ซ่อนหน้า Countdown
+                    pages.countdown.classList.add('hidden');
+                    
+                    // เตรียมหน้าเป้าหมาย
+                    const targetPage = pages[targetPageId];
+                    
+                    // แก้ไขเรื่องการแวบ: ต้องเอา display: none ออกก่อน แล้วค่อย fade class
+                    if (targetPage.style.display === 'none') {
+                        targetPage.style.display = 'flex';
+                    }
+                    
+                    // Force Reflow (เทคนิคเพื่อให้ CSS Animation ทำงานต่อจาก display:none ทันที)
+                    void targetPage.offsetWidth; 
+                    
+                    targetPage.classList.remove('hidden');
+                    
+                    if (targetPageId === 'birthday') {
+                        startBirthdayPageAnimations();
+                        startBackgroundMusic();
+                    }
+                    setTimeout(() => fadeOverlay.classList.remove('visible'), 100);
+                }, 1500);
+            }
+
+            function handleBlowCandle() {
+                explosionHasStarted = false; 
+                document.querySelector('.candle').classList.add('blown-out'); 
+                
+                launchFireworkFromPosition(window.innerWidth * 0.2);
+                launchFireworkFromPosition(window.innerWidth * 0.5);
+                launchFireworkFromPosition(window.innerWidth * 0.8);
+                
+                setTimeout(() => createConfetti(), 500);
+                setTimeout(() => {
+                    const pos1 = 0.35; const pos2 = 0.65;
+                    launchFireworkFromPosition(window.innerWidth * pos1);
+                    launchFireworkFromPosition(window.innerWidth * pos2);
+                }, 1000);
+                
+                actionButton.classList.remove('visible');
+                interactionState = 'done';
+                
+                // เฟดข้อความไทยทีละบรรทัด
+                displayThaiMessageLineByLine();
+            }
+
+            function updateCountdown() {
+                if (countdownTimer >= 0) {
+                    countdownTextElement.textContent = countdownTimer > 0 ? `จะเริ่มใน ${countdownTimer} วินาที` : 'เริ่ม!';
+                    countdownTimer--;
+                    setTimeout(updateCountdown, 1100);
+                } else {
+                    transitionTo('birthday');
+                }
+            }
+            
+            function resetAndStartCountdown() {
+                countdownTimer = CONFIG.countdownDuration;
+                startCountdownButton.classList.remove('hidden');
+                countdownTextElement.classList.add('hidden');
+            }
+
+            // =================================================================
+            // --- ANIMATION & VISUALS ---
+            // =================================================================
+
+            function startBirthdayPageAnimations() {
+                createStars();
+                setTimeout(() => {
+                    const happyText = document.querySelector('.happy-text');
+                    const birthdayText = document.querySelector('.birthday-text');
+                    typeWriter(happyText, CONFIG.messages.happy, 150, () => {
+                        typeWriter(birthdayText, CONFIG.messages.birthday, 150, () => {
+                            happyText.classList.add('text-glow'); birthdayText.classList.add('text-glow');
+                        });
+                    });
+                }, 1000);
+                setTimeout(() => {
+                    actionButton.textContent = CONFIG.messages.blowCandle;
+                    actionButton.classList.add('visible');
+                }, 7000);
+            }
+
+            function typeWriter(element, text, speed, callback) {
+                let i = 0; element.innerHTML = '';
+                function type() {
+                    if (i < text.length) {
+                        element.innerHTML += text.charAt(i); i++; setTimeout(type, speed);
+                    } else if (callback) callback();
+                }
+                type();
+            }
+
+            function displayThaiMessageLineByLine() {
+                const thaiMessageElement = document.querySelector('.thai-message');
+                const wishesElement = document.querySelector('.wishes');
+                const lines = CONFIG.messages.thai.split('\n');
+                let currentLine = 0;
+                thaiMessageElement.innerHTML = '';
+                wishesElement.textContent = CONFIG.messages.wish;
+                
+                function displayNextLine() {
+                    if (currentLine < lines.length) {
+                        const lineElement = document.createElement('div');
+                        lineElement.style.opacity = '0';
+                        lineElement.style.animation = 'fadeIn 0.5s ease-out forwards';
+                        thaiMessageElement.appendChild(lineElement);
+                        
+                        // พิมพ์ทีละตัวอักษรในบรรทัดนี้
+                        let charIndex = 0;
+                        const lineText = lines[currentLine];
+                        function typeLineChar() {
+                            if (charIndex < lineText.length) {
+                                lineElement.textContent += lineText[charIndex];
+                                charIndex++;
+                                setTimeout(typeLineChar, 50); // ความเร็วการพิมพ์ 50ms ต่อตัวอักษร
+                            } else {
+                                currentLine++;
+                                setTimeout(displayNextLine, 400); // รอก่อนแสดงบรรทัดถัดไป
+                            }
+                        }
+                        typeLineChar();
+                    }
+                }
+                
+                displayNextLine();
+            }
+
+            function createStars() {
+                const container = document.getElementById('stars-container');
+                if (container.children.length > 0) return;
+                for (let i = 0; i < CONFIG.starCount; i++) {
+                    const star = document.createElement('div');
+                    star.className = 'star';
+                    const size = Math.random() * 2 + 1;
+                    star.style.width = `${size}px`; star.style.height = `${size}px`;
+                    star.style.top = `${Math.random() * 100}%`; star.style.left = `${Math.random() * 100}%`;
+                    star.style.animationDelay = `${Math.random() * 2}s`; star.style.animationDuration = `${Math.random() * 2 + 1}s`;
+                    container.appendChild(star);
+                }
+            }
+
+            // --- Canvas Fireworks Section ---
+            function resizeCanvas() { fireworksCanvas.width = window.innerWidth; fireworksCanvas.height = window.innerHeight; }
+
+            class Rocket {
+                constructor(x, y) {
+                    this.x = x; this.y = window.innerHeight * 0.85; 
+                    this.targetY = window.innerHeight * 0.3 + Math.random() * (window.innerHeight * 0.1);
+                    this.speed = 2;
+                }
+                update() { this.y -= this.speed; return this.y <= this.targetY; }
+                draw() {
+                    ctx.globalAlpha = 1; ctx.fillStyle = CONFIG.fireworkColor;
+                    ctx.beginPath(); ctx.arc(this.x, this.y, 2, 0, Math.PI * 2); ctx.fill();
+                }
+            }
+
+            class Particle {
+                constructor(x, y) {
+                    this.x = x; this.y = y; this.vx = (Math.random() - 0.5) * 2.5; this.vy = (Math.random() - 0.5) * 2.5;
+                    this.life = 80; this.maxLife = 80; this.size = 2; this.gravity = 0.02; this.friction = 0.98;
+                }
+                update() {
+                    this.vx *= this.friction; this.vy *= this.friction; this.vy += this.gravity;
+                    this.x += this.vx; this.y += this.vy; this.life--;
+                }
+                draw() {
+                    ctx.globalAlpha = this.life / this.maxLife; ctx.fillStyle = CONFIG.fireworkColor;
+                    ctx.beginPath(); ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2); ctx.fill();
+                }
+            }
+
+            class Confetti {
+                constructor() {
+                    this.x = Math.random() * window.innerWidth; this.y = -10;
+                    this.vx = (Math.random() - 0.5) * 0.5; this.vy = Math.random() * 0.3 + 0.2;
+                    this.rotation = Math.random() * 360; this.rotationSpeed = (Math.random() - 0.5) * 5;
+                    this.size = Math.random() * 8 + 4;
+                    this.colors = ['#FF69B4', '#FFB7C5', '#DB7093', '#FFC0CB', '#FFD700'];
+                    this.color = this.colors[Math.floor(Math.random() * this.colors.length)];
+                    this.life = 180; this.gravity = 0.015; this.friction = 0.995;
+                }
+                update() {
+                    this.vy += this.gravity; this.vx *= this.friction; this.x += this.vx; this.y += this.vy;
+                    this.rotation += this.rotationSpeed; this.life--;
+                }
+                draw() {
+                    ctx.save(); ctx.translate(this.x, this.y); ctx.rotate(this.rotation * Math.PI / 180);
+                    ctx.fillStyle = this.color; ctx.fillRect(-this.size/2, -this.size/2, this.size, this.size); ctx.restore();
+                }
+            }
+
+            function createConfetti() {
+                for (let i = 0; i < 30; i++) { setTimeout(() => { confetti.push(new Confetti()); }, i * 50); }
+            }
+
+            function createExplosion(x, y) {
+                const particleCount = 50; for (let i = 0; i < particleCount; i++) { particles.push(new Particle(x, y)); }
+            }
+
+            function launchFireworkFromPosition(x) {
+                rockets.push(new Rocket(x));
+                if (!animationRunning) { animationRunning = true; animateFireworks(); }
+            }
+
+            function animateFireworks() {
+                if (rockets.length === 0 && particles.length === 0 && confetti.length === 0) { animationRunning = false; return; }
+                ctx.clearRect(0, 0, fireworksCanvas.width, fireworksCanvas.height);
+                
+                for (let i = rockets.length - 1; i >= 0; i--) {
+                    const rocket = rockets[i]; rocket.draw();
+                    if (rocket.update()) { createExplosion(rocket.x, rocket.y); rockets.splice(i, 1); explosionHasStarted = true; }
+                }
+                for (let i = particles.length - 1; i >= 0; i--) {
+                    const particle = particles[i]; particle.update(); particle.draw();
+                    if (particle.life <= 0) { particles.splice(i, 1); }
+                }
+                for (let i = confetti.length - 1; i >= 0; i--) {
+                    const piece = confetti[i]; piece.update(); piece.draw();
+                    if (piece.y > window.innerHeight + 20 || piece.life <= 0) { confetti.splice(i, 1); }
+                }
+                requestAnimationFrame(animateFireworks);
+            }
+
+            let resizeTimeout;
+            function debounceResize() { clearTimeout(resizeTimeout); resizeTimeout = setTimeout(resizeCanvas, 100); }
+
+            function init() {
+                resizeCanvas();
+                // แก้ไข: ไม่สั่งซ่อนทั้งหมดด้วย JS แล้ว เพราะ HTML จัดการ state เริ่มต้นมาถูกแล้ว
+                // จะได้ไม่เกิดการกระพริบ
+                resetAndStartCountdown();
+            }
+
+            init();
+        });
+    </script>
+</body>
+</html>
